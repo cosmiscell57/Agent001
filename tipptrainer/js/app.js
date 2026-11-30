@@ -411,8 +411,14 @@ const App = (() => {
   function scrollToCurrent() {
     const box = $("type-text");
     const s = spans[run.pos];
-    if (s && s.offsetTop > box.scrollTop + box.clientHeight - 60) {
-      box.scrollTop = s.offsetTop - box.clientHeight / 2;
+    if (!s) return;
+    // .type-text is position:relative, so offsetTop is relative to the box
+    const top = s.offsetTop;
+    const bottom = top + s.offsetHeight;
+    if (bottom > box.scrollTop + box.clientHeight) {
+      box.scrollTop = bottom - box.clientHeight + 8;
+    } else if (top < box.scrollTop) {
+      box.scrollTop = top - 8;
     }
   }
 
@@ -592,6 +598,11 @@ const App = (() => {
     document.addEventListener("keydown", onKeyDown);
     // WebAudio requires a user gesture before the first sound.
     document.addEventListener("pointerdown", ensureAudio, { once: true });
+
+    // Always persist progress when the tab is closed or hidden,
+    // so no keystroke stats are lost even between throttled saves.
+    window.addEventListener("pagehide", () => Store.save(true));
+    document.addEventListener("visibilitychange", () => { if (document.hidden) Store.save(true); });
 
     bindSettings();
     renderHome();

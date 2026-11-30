@@ -214,6 +214,7 @@ h2 { font-size: 18px; margin: 0 0 10px; }
 #run-progress { height: 100%; width: 0%; background: var(--accent); transition: width 0.15s; }
 
 .type-text {
+  position: relative; /* makes span offsetTop relative to this box (auto-scroll) */
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 10px;
