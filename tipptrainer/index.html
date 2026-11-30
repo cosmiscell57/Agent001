@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TippTrainer – 10-Finger-Tipptrainer</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="logo">Tipp<span>Trainer</span></div>
+  <div class="streak" id="streak-badge" title="Serie: aufeinanderfolgende Übungstage">&#128293; <span id="streak-count">0</span>&nbsp;Tage in Folge</div>
+</header>
+
+<nav id="mainnav">
+  <button class="nav-btn active" data-screen="home">Lektionen</button>
+  <button class="nav-btn" data-screen="daily">Tagesaufgabe</button>
+  <button class="nav-btn" data-screen="weakness">Schwächen-Training</button>
+  <button class="nav-btn" data-screen="stats">Statistiken</button>
+  <button class="nav-btn" data-screen="settings">Einstellungen</button>
+</nav>
+
+<main>
+
+  <!-- Lesson overview -->
+  <section id="screen-home" class="screen active">
+    <h1>Lektionen</h1>
+    <p class="hint">Arbeite die Lektionen der Reihe nach durch. Nach jeder Lektion schaltet ein Test die nächste frei.</p>
+    <div id="lesson-list" class="lesson-grid"></div>
+  </section>
+
+  <!-- Daily task -->
+  <section id="screen-daily" class="screen">
+    <h1>Tagesaufgabe</h1>
+    <div class="card">
+      <p>Eine empfohlene Trainingseinheit von etwa 10 bis 15 Minuten: aktuelle Lektion, fällige Wiederholungen und deine schwächsten Tasten.</p>
+      <ul class="daily-info">
+        <li>Empfohlene Lektion: <strong id="daily-lesson">–</strong></li>
+        <li>Fällige Wiederholungen: <strong id="daily-due">0</strong></li>
+        <li>Schwache Tasten: <strong id="daily-weak">0</strong></li>
+      </ul>
+      <button id="btn-start-daily" class="btn primary">Tagesaufgabe starten (ca. 12 Min.)</button>
+    </div>
+  </section>
+
+  <!-- Weakness training -->
+  <section id="screen-weakness" class="screen">
+    <h1>Schwächen-Training</h1>
+    <div class="card">
+      <p>Hier siehst du deine schwächsten Tasten (Fehlerquote über dem Schwellenwert oder mittlere Reaktionszeit über dem Limit) und welche Wiederholungen gerade fällig sind.</p>
+      <div class="kb-wrap"><div id="weak-keyboard" class="keyboard"></div></div>
+      <div class="legend">
+        <span>unsicher</span><span class="legend-bar"></span><span>sicher</span>
+      </div>
+      <p id="weak-summary" class="hint"></p>
+      <button id="btn-start-weak" class="btn primary">Schwächen-Training starten</button>
+      <button id="btn-start-review" class="btn">Fällige Wiederholungen üben</button>
+    </div>
+    <div class="card">
+      <h2>Schwächste Tasten</h2>
+      <table class="table" id="weak-table">
+        <thead><tr><th>Taste</th><th>Versuche</th><th>Fehlerquote</th><th>Ø Reaktionszeit</th><th>Erstversuch richtig</th><th>Vertrauenswert</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Statistics -->
+  <section id="screen-stats" class="screen">
+    <h1>Statistiken</h1>
+    <div class="card stats-totals" id="stats-totals"></div>
+    <div class="card">
+      <h2>Wörter pro Minute (WPM) im Verlauf</h2>
+      <canvas id="chart-wpm" class="chart"></canvas>
+    </div>
+    <div class="card">
+      <h2>Fehlerquote im Verlauf</h2>
+      <canvas id="chart-err" class="chart"></canvas>
+    </div>
+    <div class="card">
+      <h2>Übungskalender</h2>
+      <div id="calendar"></div>
+    </div>
+    <div class="card">
+      <h2>Übungsverlauf</h2>
+      <table class="table" id="session-table">
+        <thead><tr><th>Datum</th><th>Modus</th><th>Lektion</th><th>Dauer</th><th>WPM</th><th>Fehlerquote</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section id="screen-settings" class="screen">
+    <h1>Einstellungen</h1>
+    <div class="card">
+      <h2>Training</h2>
+      <label class="field">Zielgeschwindigkeit (WPM)
+        <input type="number" id="set-targetWpm" min="5" max="300" step="1">
+      </label>
+      <label class="field">Fehlertoleranz für Tests (%) – nötig zum Freischalten
+        <input type="number" id="set-tolerance" min="1" max="50" step="1">
+      </label>
+      <label class="field">Fehlermodus
+        <select id="set-errorMode">
+          <option value="count">Fehler zählen (ohne Korrektur)</option>
+          <option value="correct">Korrektur erforderlich (erst nach richtiger Taste geht es weiter)</option>
+        </select>
+      </label>
+      <label class="field check"><input type="checkbox" id="set-blockFaulty"> Fehlerhafte Tasten sperren (nach einem Fehler zweimal richtig tippen)</label>
+      <label class="field check"><input type="checkbox" id="set-sound"> Ton-Feedback</label>
+      <label class="field check"><input type="checkbox" id="set-visual"> Visuelles Feedback (rot bei Fehler)</label>
+      <label class="field">Tastaturlayout
+        <select id="set-layout"><option value="QWERTZ">QWERTZ (Deutsch)</option></select>
+      </label>
+    </div>
+    <div class="card">
+      <h2>Schwächen-Erkennung</h2>
+      <label class="field">Schwellenwert Fehlerquote (%) – Taste gilt als schwach
+        <input type="number" id="set-thrErr" min="1" max="50" step="1">
+      </label>
+      <label class="field">Schwellenwert Reaktionszeit (ms) – Taste gilt als schwach
+        <input type="number" id="set-thrMs" min="100" max="5000" step="50">
+      </label>
+    </div>
+    <div class="card">
+      <h2>Daten</h2>
+      <p class="hint">Alle Daten liegen lokal in diesem Browser (localStorage). Export/Import als JSON-Datei.</p>
+      <button id="btn-export" class="btn">Fortschritt exportieren (JSON)</button>
+      <button id="btn-import" class="btn">Fortschritt importieren (JSON)</button>
+      <input type="file" id="import-file" accept="application/json,.json" class="hidden">
+      <button id="btn-reset" class="btn danger">Fortschritt zurücksetzen</button>
+    </div>
+  </section>
+
+  <!-- Lesson flow: intro / run / result -->
+  <section id="screen-lesson" class="screen">
+
+    <div id="lesson-intro" class="lesson-view hidden">
+      <h1 id="intro-title"></h1>
+      <div class="card">
+        <p id="intro-text" class="intro-text"></p>
+        <div class="kb-wrap"><div id="intro-keyboard" class="keyboard"></div></div>
+        <p class="hint" id="intro-keys"></p>
+        <div class="btn-row">
+          <button id="btn-start-exercise" class="btn primary">Übung starten</button>
+          <button id="btn-intro-back" class="btn">Zurück</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="lesson-run" class="lesson-view hidden">
+      <div class="run-header">
+        <strong id="run-title"></strong>
+        <div class="run-stats">
+          <span>Zeit: <b id="run-time">0:00</b></span>
+          <span>WPM: <b id="run-wpm">0</b></span>
+          <span>Fehler: <b id="run-err">0</b></span>
+          <span>Fehlerquote: <b id="run-errpct">0,0 %</b></span>
+        </div>
+        <button id="btn-abort" class="btn small">Abbrechen</button>
+      </div>
+      <div class="progress"><div id="run-progress"></div></div>
+      <div id="type-text" class="type-text"></div>
+      <div class="kb-wrap"><div id="run-keyboard" class="keyboard"></div></div>
+      <div class="finger-hint" id="finger-hint"></div>
+    </div>
+
+    <div id="lesson-result" class="lesson-view hidden">
+      <div class="card result-card">
+        <h1 id="result-title"></h1>
+        <div id="result-stars" class="stars"></div>
+        <div id="result-stats" class="result-stats"></div>
+        <div class="btn-row">
+          <button id="btn-start-test" class="btn primary">Lektionstest starten</button>
+          <button id="btn-retry" class="btn">Nochmals üben</button>
+          <button id="btn-next-lesson" class="btn primary">Nächste Lektion</button>
+          <button id="btn-result-home" class="btn">Zur Übersicht</button>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+</main>
+
+<footer id="footer">TippTrainer – lokales 10-Finger-Training (QWERTZ) · alle Daten bleiben auf diesem Gerät</footer>
+
+<script src="js/lessons.js"></script>
+<script src="js/keyboard.js"></script>
+<script src="js/spaced.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
